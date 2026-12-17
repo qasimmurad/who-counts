@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Who counts</title>
+<meta name="claude:search" content="A single-screen interactive illustration with two fields of dots, one blue for Tokyo and one red for New York City, where every dot is one person who lacks a home of their own. Three switches, sleeping outside, in shelters and in internet cafés, decide which dots are drawn solid and counted, while the rest stay as faint outlines. A large rate per 10,000 residents above each city updates as the switches flip. Cream paper background, serif numerals, almost no text. A wordless explainer, an isotype dot chart, a boundary-drawing toy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: one screen. Two city columns of dots side by side (stacked on phones), three switches below, two tag chips top right. Cream paper, blue Tokyo, red New York, no gradient. */
+  --paper:#fbf8f0; --field:#f5f1e7; --ink:#1d1c1a; --ink-2:#45433d; --muted:#8c897e; --line:#e7e2d6;
+  --tokyo:#3b8bf0; --nyc:#e5484d;
+  --display:'Fraunces','Iowan Old Style','Palatino Linotype',Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.app{height:100%;display:flex;flex-direction:column;gap:6px;padding:calc(12px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom))}
+
+/* tags */
+.top{display:flex;justify-content:flex-end;gap:8px;flex:none}
+.chip{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.01em;color:var(--ink-2);background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 11px;cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .2s var(--ease)}
+.chip:hover,.chip:focus-visible{border-color:#cfc8b8;transform:translateY(-1px)}
+.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* cities */
+.cities{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}
+.city{display:flex;flex-direction:column;align-items:center;min-height:0;min-width:0}
+.tokyo{--c:var(--tokyo)} .nyc{--c:var(--nyc)}
+.rate{font-family:var(--display);font-weight:500;font-variation-settings:"opsz" 144;font-variant-numeric:tabular-nums;font-size:clamp(48px,8.5vw,112px);line-height:1;letter-spacing:-.02em;color:var(--c);margin-top:4px}
+.name{font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink-2);margin-top:8px}
+.fieldbox{flex:1;min-height:0;width:100%;position:relative;display:flex;align-items:center;justify-content:center;margin-top:6px}
+.disc{position:relative;flex:none}
+.disc canvas{position:absolute;left:0;top:0;display:block}
+.disc canvas.faint{opacity:.42;transition:opacity .4s}
+.disc canvas.solid{transition:clip-path .8s var(--ease)}
+body.hl-emerge .disc canvas.faint{opacity:1}
+body.hl-emerge .disc canvas.solid{opacity:.35}
+.disc canvas.solid{transition:clip-path .8s var(--ease),opacity .3s}
+
+/* switches */
+.switches{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 10px;padding:8px 0 0}
+.sw{display:inline-flex;align-items:center;gap:10px;font:500 14px/1 var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px 8px 10px;cursor:pointer;transition:border-color .2s,box-shadow .25s,transform .2s var(--ease)}
+.sw:hover{border-color:#cfc8b8}
+.sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.sw .who{display:inline-flex;gap:3px}
+.sw .who i{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--w)}
+.sw .track{width:34px;height:20px;border-radius:999px;background:#d8d2c4;position:relative;transition:background .25s;flex:none}
+.sw .track::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .25s var(--ease)}
+.sw[aria-checked="true"] .track{background:var(--ink)}
+.sw[aria-checked="true"] .track::after{transform:translateX(14px)}
+body.hl-map .sw{border-color:var(--ink);box-shadow:0 0 0 4px rgba(29,28,26,.12);transform:translateY(-2px)}
+
+@media (max-width:720px){
+  .app{padding-left:14px;padding-right:14px}
+  .cities{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,2.3fr);gap:6px}
+  .rate{font-size:clamp(40px,12vw,64px)}
+  .name{margin-top:4px;font-size:12px}
+  .switches{gap:8px}
+  .sw{padding:7px 12px 7px 9px;font-size:13px}
+}
+@media (max-height:600px) and (min-width:721px){
+  .rate{font-size:clamp(36px,6vh,72px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <button class="chip" type="button" data-hl="map" aria-pressed="false">#systemmapping</button>
+    <button class="chip" type="button" data-hl="emerge" aria-pressed="false">#emergentproperties</button>
+  </div>
+
+  <div class="cities">
+    <section class="city tokyo" aria-label="Tokyo">
+      <div class="rate" id="rate-tokyo">0.0</div>
+      <div class="name">Tokyo</div>
+      <div class="fieldbox" id="field-tokyo"><div class="disc" id="disc-tokyo"></div></div>
+    </section>
+    <section class="city nyc" aria-label="New York City">
+      <div class="rate" id="rate-nyc">0.0</div>
+      <div class="name">New York City</div>
+      <div class="fieldbox" id="field-nyc"><div class="disc" id="disc-nyc"></div></div>
+    </section>
+  </div>
+
+  <div class="switches" role="group">
+    <button class="sw" type="button" role="switch" aria-checked="true" data-key="outside">
+      <span class="who"><i style="--w:var(--tokyo)"></i><i style="--w:var(--nyc)"></i></span>Sleeping outside<span class="track"></span>
+    </button>
+    <button class="sw" type="button" role="switch" aria-checked="false" data-key="shelters">
+      <span class="who"><i style="--w:var(--nyc)"></i></span>In shelters<span class="track"></span>
+    </button>
+    <button class="sw" type="button" role="switch" aria-checked="false" data-key="cafes">
+      <span class="who"><i style="--w:var(--tokyo)"></i></span>In internet cafés<span class="track"></span>
+    </button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Every dot is one person. The totals never change. The switches only decide which dots are drawn solid. */
+  var CITIES = {
+    tokyo: { color:'#3b8bf0', pop:14200000, inner:{ key:'cafes', n:4000 }, outer:{ key:'outside', n:565 } },
+    nyc:   { color:'#e5484d', pop:8500000,  inner:{ key:'shelters', n:85066 }, outer:{ key:'outside', n:4504 } }
+  };
+  var state = { outside:true, shelters:false, cafes:false };
+  var layouts = {};
+  var shown = { tokyo:null, nyc:null };
+
+  /* A sunflower spiral of dots, filled from the centre outward, one dot per cell of area. Returns positions in cell units and the radius where the inner group ends. */
+  function ringLayout(nInner, nOuter){
+    var total = nInner + nOuter, pts = [], GA = 2.39996323, seed = 7;
+    function rnd(){ seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+    /* a little jitter keeps the dots from lining up into moiré bands */
+    for (var i = 0; i < total; i++){
+      var r = Math.sqrt((i + 0.5) / Math.PI), a = i * GA;
+      pts.push([r * Math.cos(a) + (rnd() - 0.5) * 0.6, r * Math.sin(a) + (rnd() - 0.5) * 0.6]);
+    }
+    var rIn = nInner ? Math.sqrt(nInner / Math.PI) + 0.4 : 0;
+    var rOut = Math.sqrt(total / Math.PI) + 0.6;
+    return { pts:pts, rIn:rIn, rOut:rOut, rMax:Math.ceil(rOut) };
+  }
+  Object.keys(CITIES).forEach(function(id){
+    var c = CITIES[id];
+    layouts[id] = ringLayout(c.inner.n, c.outer.n);
+  });
+
+  function build(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var box = document.getElementById('field-nyc');
+    var side = Math.min(box.clientWidth, box.clientHeight) * dpr - 6 * dpr;
+    var cells = 2 * layouts.nyc.rMax + 1;
+    var pitch = Math.max(2, Math.min(8, Math.floor(side / cells)));
+    Object.keys(CITIES).forEach(function(id){ draw(id, pitch, dpr); });
+    applyAll(true);
+  }
+
+  function draw(id, pitch, dpr){
+    var c = CITIES[id], L = layouts[id];
+    var disc = document.getElementById('disc-' + id);
+    var dev = (2 * L.rMax + 1) * pitch + 2 * pitch;
+    var css = dev / dpr;
+    disc.style.width = css + 'px'; disc.style.height = css + 'px';
+    disc.innerHTML = '';
+    var center = dev / 2;
+    var d = Math.max(1, pitch - 1);
+    var round = pitch >= 5;
+    function canvas(cls){
+      var cv = document.createElement('canvas');
+      cv.className = cls; cv.width = dev; cv.height = dev;
+      cv.style.width = css + 'px'; cv.style.height = css + 'px';
+      disc.appendChild(cv);
+      return cv.getContext('2d');
+    }
+    function dot(ctx, p){
+      var x = center + p[0] * pitch, y = center + p[1] * pitch;
+      if (round){ ctx.beginPath(); ctx.arc(x, y, d / 2, 0, Math.PI * 2); ctx.closePath(); }
+      else ctx.rect(x - d / 2, y - d / 2, d, d);
+    }
+    var nIn = c.inner.n;
+    /* faint layer: every person, drawn as an outline or a pale dot */
+    var f = canvas('faint');
+    f.beginPath();
+    for (var i = 0; i < L.pts.length; i++) dot(f, L.pts[i]);
+    if (round){ f.strokeStyle = c.color; f.lineWidth = Math.max(1, pitch / 5); f.globalAlpha = .9; f.stroke(); }
+    else { f.fillStyle = c.color; f.globalAlpha = .55; f.fill(); }
+    /* solid layers: one per group, revealed by a clip circle */
+    var s1 = canvas('solid inner'); s1.beginPath();
+    for (var j = 0; j < nIn; j++) dot(s1, L.pts[j]);
+    s1.fillStyle = c.color; s1.fill();
+    var s2 = canvas('solid outer'); s2.beginPath();
+    for (var k = nIn; k < L.pts.length; k++) dot(s2, L.pts[k]);
+    s2.fillStyle = c.color; s2.fill();
+    disc._meta = { pitch:pitch, dpr:dpr, rIn:L.rIn, rOut:L.rOut, css:css };
+    /* start closed so the first paint sweeps outward */
+    s1.canvas.style.clipPath = 'circle(0px at 50% 50%)';
+    s2.canvas.style.clipPath = 'circle(0px at 50% 50%)';
+  }
+
+  function applyCity(id, instant){
+    var c = CITIES[id], disc = document.getElementById('disc-' + id), m = disc._meta;
+    if (!m) return;
+    var px = m.pitch / m.dpr;
+    var rIn = m.rIn * px, rOut = (m.rOut + 0.5) * px;
+    var inner = disc.querySelector('.inner'), outer = disc.querySelector('.outer');
+    var innerOn = !!state[c.inner.key], outerOn = !!state[c.outer.key];
+    var set = function(){
+      inner.style.clipPath = 'circle(' + (innerOn ? rIn : 0) + 'px at 50% 50%)';
+      outer.style.clipPath = 'circle(' + (outerOn ? rOut : 0) + 'px at 50% 50%)';
+    };
+    if (instant && !reduce){ requestAnimationFrame(function(){ requestAnimationFrame(set); }); } else set();
+    var counted = (innerOn ? c.inner.n : 0) + (outerOn ? c.outer.n : 0);
+    showRate(id, counted / c.pop * 10000);
+  }
+  function applyAll(instant){ Object.keys(CITIES).forEach(function(id){ applyCity(id, instant); }); }
+
+  /* the big number eases to its new value */
+  var tweens = {};
+  function showRate(id, target){
+    var el = document.getElementById('rate-' + id);
+    var from = shown[id] == null ? 0 : shown[id];
+    shown[id] = target;
+    if (reduce || tweens[id] === undefined && from === 0 && target === 0){ el.textContent = target.toFixed(1); return; }
+    if (tweens[id]) cancelAnimationFrame(tweens[id]);
+    var start = null, dur = 700;
+    function step(ts){
+      if (!start) start = ts;
+      var t = Math.min(1, (ts - start) / dur), e = 1 - Math.pow(1 - t, 3);
+      el.textContent = (from + (target - from) * e).toFixed(1);
+      if (t < 1) tweens[id] = requestAnimationFrame(step); else tweens[id] = null;
+    }
+    tweens[id] = requestAnimationFrame(step);
+  }
+
+  /* switches */
+  document.querySelectorAll('.sw').forEach(function(b){
+    b.addEventListener('click', function(){
+      var key = b.getAttribute('data-key');
+      state[key] = !state[key];
+      b.setAttribute('aria-checked', state[key] ? 'true' : 'false');
+      applyAll(false);
+    });
+  });
+
+  /* tag chips: hover or press to point at the part of the page that shows the idea */
+  var pressed = { map:false, emerge:false };
+  function setHL(k, on){ document.body.classList.toggle('hl-' + k, on || pressed[k]); }
+  document.querySelectorAll('.chip').forEach(function(ch){
+    var k = ch.getAttribute('data-hl');
+    ch.addEventListener('pointerenter', function(e){ if (e.pointerType !== 'touch') setHL(k, true); });
+    ch.addEventListener('pointerleave', function(){ setHL(k, false); });
+    ch.addEventListener('focus', function(){ setHL(k, true); });
+    ch.addEventListener('blur', function(){ setHL(k, false); });
+    ch.addEventListener('click', function(){
+      pressed[k] = !pressed[k];
+      ch.setAttribute('aria-pressed', pressed[k] ? 'true' : 'false');
+      setHL(k, pressed[k]);
+    });
+  });
+
+  /* fit to the screen, and refit when it changes */
+  var rt;
+  function refit(){ clearTimeout(rt); rt = setTimeout(build, 120); }
+  if ('ResizeObserver' in window){
+    var ro = new ResizeObserver(refit);
+    ro.observe(document.getElementById('field-nyc'));
+  } else {
+    window.addEventListener('resize', refit);
+  }
+  function boot(){ build(); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ refit(); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+</body>
+</html>
